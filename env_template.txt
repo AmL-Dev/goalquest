@@ -1,0 +1,13 @@
+# Environment Variables Template
+# Copy this to .env and fill in your API keys
+
+# OpenAI API Key
+OPENAI_API_KEY=your_openai_api_key_here
+
+# Tavily API Key (for web search)
+TAVILY_API_KEY=your_tavily_api_key_here
+
+# Supabase Configuration
+SUPABASE_PROJECT=edhmngufwmcknpoxreja
+SUPABASE_PASSWORD=your_supabase_password_here
+

@@ -1,0 +1,2 @@
+"""Agent teams for GoalQuest."""
+
