@@ -52,3 +52,4 @@ export async function generatePlan(goalId: string): Promise<any> {
   return res.json();
 }
 
+

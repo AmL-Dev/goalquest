@@ -1,12 +1,12 @@
-# GoalQuest 🎯
+# GoalQuest — from dream to impact 🎯
 
-> Transform vague ambitions into SMART objectives with actionable roadmaps
+> GoalQuest helps you structure your vague ambitions into a personalized actionable plan, with practical resources for each step of your journey.
 
-GoalQuest is an AI-powered mentor that helps anyone turn a vague idea into a clear, structured, and achievable plan. It clarifies your goal, formulates a SMART objective, and generates a complete roadmap with milestones, resources, deliverables, timelines, and XP.
+It’s built using multi-agent orchestration, context-aware reasoning and autonomous tool integration, leveraging NVIDIA Nemotron capabilities.
 
 - **Backend**: FastAPI + Agno (NVIDIA AI Agents)
 - **Frontend**: Next.js 14 (TypeScript, App Router, Tailwind)
-- **AI Models**: OpenAI GPT-4o, GPT-4o-mini
+- **AI Models**: NVIDIA Nemotron (nemotron-nano-9b-v2)
 - **Search**: Tavily (resource discovery)
 - **Persistence**: Optional Supabase PostgreSQL for conversation history
 - **Package Manager**: UV (recommended) or pip
@@ -44,6 +44,10 @@ Typical user flow:
 2) Answer clarifying questions (if needed)
 3) Review SMART objective
 4) Generate action plan
+
+## App screenshot
+
+![App screenshot](readme_pictures/appscreenshot.png)
 
 ---
 

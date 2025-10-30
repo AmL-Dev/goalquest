@@ -49,3 +49,4 @@ def get_db_instance() -> PostgresDb:
         _db_instance = get_database()
     return _db_instance
 
+
