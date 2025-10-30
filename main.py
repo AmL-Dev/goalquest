@@ -8,7 +8,7 @@ import os
 import uuid
 import json
 import re
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Dict
 from contextlib import asynccontextmanager
 
@@ -369,6 +369,7 @@ async def generate_plan(goal_id: str):
     planning_team = create_planning_team(session_id=session_id, db=db)
     
     # Create planning prompt
+    today_str = datetime.now().date().isoformat()
     planning_prompt = f"""
     Create a complete roadmap for this SMART objective:
     
@@ -383,6 +384,12 @@ async def generate_plan(goal_id: str):
     5. Set realistic due dates based on difficulty and timeframe
     6. Calculate total XP
     
+    Date rules:
+    - Today's date is {today_str}
+    - All dates MUST be in the future and formatted as ISO YYYY-MM-DD
+    - If no timeframe is given, assume a 12-week journey starting today
+    - "estimated_completion" MUST equal the due_date of the last milestone
+    
     Output ONLY a JSON object with this structure (no markdown, no explanation):
     {{
       "milestones": [
@@ -394,12 +401,12 @@ async def generate_plan(goal_id: str):
             {{"title": "Documentation", "url": "https://docs.python.org", "type": "article"}}
           ],
           "deliverable": "Complete 10 exercises",
-          "due_date": "2024-02-15",
+          "due_date": "YYYY-MM-DD",
           "xp": 100
         }}
       ],
       "total_xp": 500,
-      "estimated_completion": "2024-04-01"
+      "estimated_completion": "YYYY-MM-DD"
     }}
     
     Return ONLY the JSON object, nothing else.
@@ -470,22 +477,30 @@ async def generate_plan(goal_id: str):
                     milestones_list.append(milestone_obj)
                     total_xp += milestone_obj.xp
             
+            # Determine estimated completion date
+            est = parsed_data.get("estimated_completion")
+            if not est and milestones_list:
+                est = milestones_list[-1].due_date
+            if not est:
+                est = (datetime.now().date() + timedelta(weeks=12)).isoformat()
+            
             # Create plan
             plan = Plan(
                 smart_objective=goal.smart_objective,
                 milestones=milestones_list,
                 total_xp=total_xp,
-                estimated_completion=parsed_data.get("estimated_completion", "2024-04-01")
+                estimated_completion=est
             )
             
         except (json.JSONDecodeError, KeyError) as e:
             print(f"Error parsing plan JSON: {e}")
-            # Create empty plan as fallback
+            # Create empty plan as fallback with realistic completion date
+            est_date = (datetime.now().date() + timedelta(weeks=12)).isoformat()
             plan = Plan(
                 smart_objective=goal.smart_objective,
                 milestones=[],
                 total_xp=0,
-                estimated_completion="2024-04-01"
+                estimated_completion=est_date
             )
         
         goal.plan = plan

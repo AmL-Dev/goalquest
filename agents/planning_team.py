@@ -5,6 +5,7 @@ from agno.tools.tavily import TavilyTools
 from agno.team import Team
 from typing import Optional
 from agno.db.postgres import PostgresDb
+from agents.tools import get_current_date, add_to_date
 
 # Load environment variables
 from dotenv import load_dotenv
@@ -76,6 +77,7 @@ def create_planning_team(session_id: str, db: Optional[PostgresDb] = None):
         name="Timeline Planner",
         role="Create realistic timelines with dates and XP scores",
         model=Nvidia(id=MODEL_NAME),
+        tools=[get_current_date, add_to_date],
         session_id=session_id,
         db=db,
         add_history_to_context=True,
@@ -83,16 +85,22 @@ def create_planning_team(session_id: str, db: Optional[PostgresDb] = None):
         instructions="""
         You are an expert at creating realistic timelines.
         Your job is to:
-        1. Assign appropriate dates to each milestone
-        2. Consider total timeframe and milestone complexity
-        3. Don't force weekly regularity - match natural learning pace
-        4. Assign XP scores based on difficulty:
+        1. FIRST, use the get_current_date tool to get today's date
+        2. Assign appropriate dates to each milestone based on today's date
+        3. Use the add_to_date tool to calculate future dates
+        4. Consider total timeframe and milestone complexity
+        5. Don't force weekly regularity - match natural learning pace
+        6. Assign XP scores based on difficulty:
            - Easy: 50-100 XP
            - Medium: 100-200 XP
            - Hard: 200-300 XP
            - Complex: 300+ XP
-        5. Calculate total XP for the journey
-        6. Set reasonable deadlines based on milestone duration
+        7. Calculate total XP for the journey
+        8. Set reasonable deadlines based on milestone duration
+        
+        IMPORTANT: Always start by getting the current date using get_current_date tool.
+        Then use add_to_date to calculate milestone dates relative to today.
+        This ensures all dates are accurate and in the future.
         
         Make timelines realistic, not optimistic.
         """

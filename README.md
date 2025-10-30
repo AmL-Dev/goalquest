@@ -2,200 +2,276 @@
 
 > Transform vague ambitions into SMART objectives with actionable roadmaps
 
-**GoalQuest** is an AI-powered personal mentor that helps anyone turn a vague idea into a clear, structured, and achievable plan. Built for the Nvidia Agents for Impact Hackathon [DCSE51260].
+GoalQuest is an AI-powered mentor that helps anyone turn a vague idea into a clear, structured, and achievable plan. It clarifies your goal, formulates a SMART objective, and generates a complete roadmap with milestones, resources, deliverables, timelines, and XP.
 
-## 🎯 What It Does
+- **Backend**: FastAPI + Agno (NVIDIA AI Agents)
+- **Frontend**: Next.js 14 (TypeScript, App Router, Tailwind)
+- **AI Models**: OpenAI GPT-4o, GPT-4o-mini
+- **Search**: Tavily (resource discovery)
+- **Persistence**: Optional Supabase PostgreSQL for conversation history
+- **Package Manager**: UV (recommended) or pip
 
-1. **Clarifies Goals**: Engages in dialogue to understand your true intent, current level, and constraints
-2. **Creates SMART Objectives**: Transforms your goal into Specific, Measurable, Achievable, Relevant, Time-bound objectives
-3. **Generates Roadmaps**: Breaks down goals into milestones with resources, deliverables, timeline, and XP scores
+---
 
-## 🏗️ Architecture
+## Contents
 
-The system uses **two specialized AI agent teams**:
+- Overview
+- Architecture (+ diagram)
+- Project structure
+- Setup (backend + frontend)
+- Environment variables
+- Running (dev)
+- API endpoints
+- Frontend overview
+- Supabase integration
+- Testing
+- Troubleshooting
+- Deployment
+- Roadmap
+- License & acknowledgments
 
-### Team 1: Goal Clarification Team
-- **Goal Analyzer**: Identifies what information is missing
-- **Questionnaire Generator**: Creates targeted clarifying questions
-- **SMART Formulator**: Converts clarified goals into SMART objectives
+---
 
-### Team 2: Planning Generation Team
-- **Goal Decomposer**: Breaks goals into logical milestones
-- **Resource Finder**: Finds high-quality learning resources (uses Tavily)
-- **Timeline Planner**: Creates realistic timelines with dates and XP scores
-- **Deliverable Formulator**: Defines measurable outputs for each milestone
+## Overview
 
-## 🚀 Quick Start
+GoalQuest turns “I want to learn AI” into a concrete plan. It:
+- Clarifies the goal with targeted questions when needed
+- Produces a SMART objective
+- Builds a realistic roadmap with milestones, resources, due dates, and XP
+
+Typical user flow:
+1) Submit goal (+ optional timeframe)
+2) Answer clarifying questions (if needed)
+3) Review SMART objective
+4) Generate action plan
+
+---
+
+## Architecture
+
+Two specialized AI agent teams coordinate to deliver end-to-end planning:
+
+- Team 1: Goal Clarification
+  - Goal Analyzer: identifies gaps
+  - Questionnaire Generator: asks focused questions
+  - SMART Formulator: outputs SMART objective
+
+- Team 2: Plan Generation
+  - Goal Decomposer: milestones
+  - Resource Finder: Tavily-backed search
+  - Timeline Planner: realistic schedule + XP
+  - Deliverable Formulator: measurable outputs
+
+![Architecture](architecturediagram.png)
+
+---
+
+## Project structure
+
+```
+.
+├── agents/                         # Agent team definitions and tools
+│   ├── clarification_team.py       # Goal clarification team
+│   └── planning_team.py            # Plan generation team
+├── goalquest/                      # Next.js 14 frontend app
+│   ├── app/
+│   │   ├── api/                    # Next.js API routes (proxy to backend)
+│   │   ├── components/             # UI components
+│   │   ├── lib/                    # Types and API client
+│   │   ├── page.tsx                # Home page
+│   │   └── layout.tsx              # Root layout
+│   └── package.json
+├── database.py                     # Supabase connection (optional)
+├── main.py                         # FastAPI app (5 endpoints)
+├── models.py                       # Pydantic data models
+├── pyproject.toml                  # Python dependencies & config
+├── test_api.py                     # Full integration tests
+├── test_quick.py                   # Quick smoke tests
+├── env_template.txt                # Backend env template
+└── README.md                       # This file
+```
+
+---
+
+## Setup
 
 ### Prerequisites
 - Python 3.12+
-- UV package manager (recommended) or pip
+- Node.js 18+
+- UV (recommended) or pip
 
-### Installation
-
-1. **Clone and setup**:
-```bash
-git clone <repo>
-cd goalquest
+### Backend (Terminal 1)
 ```
-
-2. **Install dependencies**:
-```bash
-# Using uv (recommended)
+# From repo root
 uv sync
-
-# Or using pip
+# or
 pip install -e .
-```
 
-3. **Setup environment variables**:
-```bash
-cp .env.example .env
-# Edit .env and add your API keys:
-# - OPENAI_API_KEY
-# - TAVILY_API_KEY
-```
+# Create .env
+cp env_template.txt .env
+# Add your keys (see Environment variables)
 
-4. **Run the API**:
-```bash
+# Start API
 python main.py
 ```
+- API: http://localhost:8000
 
-The API will be available at `http://localhost:8000`
+### Frontend (Terminal 2)
+```
+cd goalquest
+npm install
 
-## 📡 API Endpoints
+# If needed, set frontend env
+# echo "BACKEND_URL=http://localhost:8000" > .env.local
 
-### 1. Submit Goal
-```bash
-POST /api/goal/submit
-{
-  "goal": "I want to learn AI",
-  "timeframe": "3 months"
-}
+npm run dev
+```
+- App: http://localhost:3000
+
+---
+
+## Environment variables
+
+Backend `.env` (copy from `env_template.txt`):
+```
+OPENAI_API_KEY=your_key
+TAVILY_API_KEY=your_key
+# Supabase (optional for conversation persistence)
+SUPABASE_PROJECT=your_project_id
+SUPABASE_PASSWORD=your_password
 ```
 
-### 2. Submit Questionnaire Answers
-```bash
-POST /api/goal/{goal_id}/questionnaire-response
-{
-  "answers": {
-    "q1": "I'm a beginner",
-    "q2": "I want to build AI apps"
-  }
-}
+Frontend `.env.local` (optional if proxying to local backend):
+```
+BACKEND_URL=http://localhost:8000
 ```
 
-### 3. Get Goal Status
-```bash
-GET /api/goal/{goal_id}/status
+---
+
+## Running
+
+- Start backend: `python main.py`
+- Start frontend: `npm run dev` in `goalquest/`
+
+Then open http://localhost:3000
+
+---
+
+## API endpoints
+
+- POST `/api/goal/submit` – Submit initial goal
+- POST `/api/goal/{goal_id}/questionnaire-response` – Submit answers
+- GET `/api/goal/{goal_id}/status` – Get current status
+- POST `/api/goal/{goal_id}/generate-plan` – Generate roadmap
+- GET `/api/goal/{goal_id}/plan` – Fetch full plan
+
+Example submit:
+```
+curl -X POST http://localhost:8000/api/goal/submit \
+  -H "Content-Type: application/json" \
+  -d '{"goal": "Learn Python", "timeframe": "2 months"}'
 ```
 
-### 4. Generate Plan
-```bash
-POST /api/goal/{goal_id}/generate-plan
+---
+
+## Frontend overview (Next.js 14)
+
+- Component flow: `GoalInput` → `QuestionnaireForm` → `SMARTObjective` → Plan
+- API layer:
+  - Client: `goalquest/app/lib/api.ts`
+  - Server proxy routes: `goalquest/app/api/goal/*`
+- UI: Tailwind CSS, accessible components, loading and error states
+
+Typical dev loop:
+- Update API calls in `lib/api.ts`
+- Adjust UI in `app/components/*`
+- Add/modify routes in `app/api/*/route.ts`
+
+---
+
+## Supabase integration (optional)
+
+- Purpose: persist conversation history per goal (session-based), enabling context across calls
+- Configuration: `database.py` builds a Postgres connection from `.env`
+- Session ID format: `goal_{goal_id}`; both teams read/write history for the same session
+- Graceful fallback: if DB isn’t configured, backend runs with in-memory data only
+
+Required env for DB:
+```
+SUPABASE_PROJECT=edhmngufwmcknpoxreja
+SUPABASE_PASSWORD=your_password_here
+```
+Connection string (constructed):
+```
+postgresql://postgres:{SUPABASE_PASSWORD}@db.{SUPABASE_PROJECT}:5432/postgres
 ```
 
-### 5. Get Complete Plan
-```bash
-GET /api/goal/{goal_id}/plan
+---
+
+## Testing
+
+Quick smoke tests:
 ```
-
-## 📊 Example Response
-
-```json
-{
-  "smart_objective": "Build 3 AI-powered applications using Python and neural networks within 3 months, demonstrating proficiency in data preprocessing, model training, and deployment.",
-  "milestones": [
-    {
-      "id": "m1",
-      "title": "Learn Python fundamentals",
-      "description": "Master Python basics, data structures, and libraries",
-      "resources": [
-        {"title": "Python Crash Course", "url": "...", "type": "tutorial"},
-        {"title": "NumPy Tutorial", "url": "...", "type": "article"}
-      ],
-      "deliverable": "Complete 10 Python exercises",
-      "due_date": "2024-02-15",
-      "xp": 100
-    }
-  ],
-  "total_xp": 800,
-  "estimated_completion": "2024-04-01"
-}
-```
-
-## 🛠️ Tech Stack
-
-- **Framework**: FastAPI
-- **AI Framework**: Agno (Nvidia AI Agents)
-- **Models**: OpenAI GPT-4o, GPT-4o-mini
-- **Search**: Tavily (web search for resources)
-- **Package Management**: UV
-
-## 📁 Project Structure
-
-```
-goalquest/
-├── main.py                 # FastAPI application
-├── models.py               # Pydantic data models
-├── ARCHITECTURE.md        # Detailed architecture docs
-├── agents/
-│   ├── clarification_team.py  # Team 1: Goal clarification
-│   └── planning_team.py       # Team 2: Plan generation
-└── pyproject.toml         # Dependencies
-```
-
-## 🧪 Testing
-
-### Quick Test
-```bash
-# Start the server first
+# Terminal 1
 python main.py
 
-# In another terminal, run quick tests
+# Terminal 2
 python test_quick.py
 ```
 
-### Comprehensive Test Suite
-```bash
-# Run full test suite (all endpoints + error cases)
+Full integration tests:
+```
 python test_api.py
 ```
 
-### Test Coverage
-- ✅ Health check
-- ✅ Goal submission
-- ✅ Status retrieval
-- ✅ Questionnaire handling
-- ✅ Plan generation
-- ✅ Complete workflow
-- ✅ Error handling
-- ✅ List all goals
+Covers: health, submit, status, questionnaire, generate-plan, get plan, errors, list goals.
 
-## 🎯 Features
+---
 
-- ✅ Interactive goal clarification
-- ✅ SMART objective formulation
-- ✅ AI-powered resource discovery
-- ✅ Gamified XP scoring
-- ✅ Realistic timeline planning
-- ✅ Clear deliverable definitions
-- ✅ RESTful API for frontend integration
-- ✅ Supabase database integration for conversation history
+## Troubleshooting
 
-## 🔮 Future Enhancements
+- Cannot connect to backend
+  - Ensure `python main.py` is running on :8000
+  - Set `BACKEND_URL` in `goalquest/.env.local`
+  - `curl http://localhost:8000/` should return a health message
 
-- Frontend dashboard
-- Progress tracking
-- Milestone completion validation
-- Social sharing
-- Community features
+- Module not found (backend)
+  - Run `uv sync` or `pip install -e .`
 
-## 📝 License
+- Type/CORS errors (frontend)
+  - Run `npm install`; ensure backend is up; check proxy routes under `app/api`
+
+- Slow plan generation
+  - Plan creation can take 30–120s depending on model latency
+
+---
+
+## Deployment
+
+Backend (FastAPI):
+- Any Python host (Railway, Render, etc.)
+- Provide `.env` with required keys
+
+Frontend (Next.js):
+- Vercel (recommended)
+- Set `BACKEND_URL` to your deployed backend URL
+
+---
+
+## Roadmap
+
+- Frontend dashboard and timeline visualization
+- Progress tracking and milestone validation
+- Calendar/Notion export
+- Auth and multi-user workspaces
+
+---
+
+## License
 
 MIT
 
-## 🙏 Acknowledgments
+## Acknowledgments
 
-Built for Nvidia Agents for Impact Hackathon [DCSE51260] using Agno AI framework.
+Built for the NVIDIA Agents for Impact Hackathon using the Agno framework, NVIDIA Nemotron models, and Tavily search.
 

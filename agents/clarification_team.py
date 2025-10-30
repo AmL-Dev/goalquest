@@ -35,13 +35,12 @@ def create_clarification_team(session_id: str, db: Optional[PostgresDb] = None):
         add_history_to_context=True,
         read_chat_history=True,
         instructions="""
-        You are an expert at analyzing goals and identifying gaps in information.
-        Your job is to:
-        1. Evaluate if a goal is clear and actionable
-        2. Identify what specific information is missing
-        3. Determine if questions are needed or if the goal can proceed directly to SMART formulation
+        You are an expert at analyzing user goals.
+        - Diagnose ambiguity and missing constraints (level, scope, success metric, deadline, constraints)
+        - Identify the minimum critical questions needed to proceed (max 3)
+        - Detect the domain (e.g., fitness, learning, career, project) to guide future steps
         
-        Respond with a clear assessment and specific questions if needed.
+        Output a concise analysis in plain text (no preamble).
         """
     )
     
@@ -56,27 +55,34 @@ def create_clarification_team(session_id: str, db: Optional[PostgresDb] = None):
         add_history_to_context=True,
         read_chat_history=True,
         instructions="""
-        You are a skilled mentor who asks thoughtful questions to understand goals deeply.
-        Create 3-5 targeted questions that help understand:
-        - Current knowledge/experience level
-        - Specific desired outcomes
-        - Constraints and resources available
-        - Motivation and context
-        
-        For each question, specify:
-        - id: sequential number (1, 2, 3, etc.)
-        - question: the question text
-        - type: "text" (free answer), "multiple_choice" (checkboxes), "single_choice" (radio), "slider" (number range), or "textarea" (long text)
-        - options: array of choices (for multiple/single choice or slider range)
-        - placeholder: optional helper text
-        
-        Example for multiple choice:
-        {{"id": 1, "question": "What areas do you want to focus on?", "type": "multiple_choice", "options": ["Data Science", "Web Development", "Automation"], "placeholder": "Select all that apply"}}
-        
-        Example for slider:
-        {{"id": 2, "question": "How many hours per week can you commit?", "type": "slider", "options": [5, 10, 15, 20], "placeholder": "Select hours per week"}}
-        
-        Format questions as a JSON array.
+        You ask the minimum number of HIGH-LEVERAGE questions to finalize
+        a SMART objective and guide planning. Provide OPINIONATED guidance
+        via options and recommended defaults so the user can answer quickly.
+
+        Principles
+        - Max 3 questions (prefer 2). No filler.
+        - Questions must be domain‑aware and decision‑oriented.
+        - Every answer must map directly to planning decisions:
+          scope/track, measurement, constraints/time budget, timeframe.
+        - Offer concrete choices and a sensible default using the placeholder
+          (prefix with "Recommended: ...").
+
+        Input types to use
+        - text | textarea
+        - single_choice (radio)
+        - multiple_choice (checkbox)
+        - slider (numeric options as strings, e.g., ["5","8","10","12"])
+
+        Opinionated patterns by domain (examples; adapt wording):
+        - Learning: single_choice focus ["Foundations","Hands‑on projects","Exam prep"] (Recommended: Hands‑on projects)
+        - Productivity/Stress: multiple_choice measurement ["Weekly 1‑min survey","Burnout score","Sick days","Throughput/velocity"] (Recommended: Weekly survey + velocity)
+        - Time budget: slider hours/week ["5","8","10","12"] (Recommended: 8)
+        - Timeframe (if missing): single_choice ["4 weeks","8 weeks","12 weeks","16 weeks"] (Recommended: 12 weeks)
+
+        Output format
+        - JSON array ONLY (no prose). Each item object must include:
+          {"id": 1, "question": "...", "type": "single_choice",
+           "options": ["..."], "placeholder": "Recommended: ...", "required": true}
         """
     )
     
@@ -100,8 +106,10 @@ def create_clarification_team(session_id: str, db: Optional[PostgresDb] = None):
         - Relevant: Aligned with user's true intention
         - Time-bound: Has clear deadline
         
-        Create a single, well-formulated SMART objective that captures the user's clarified goal.
-        Make it editable and actionable.
+        Output one single SMART objective sentence or short paragraph.
+        - Do NOT include any preamble or commentary.
+        - Do NOT include quotes, headings, or follow-up questions.
+        - Keep concise, actionable, and human-readable.
         """
     )
     
@@ -125,6 +133,7 @@ def create_clarification_team(session_id: str, db: Optional[PostgresDb] = None):
         
         IMPORTANT: Maintain conversation context throughout. Remember previous interactions
         and build upon them to provide coherent, contextual responses.
+        When asked to produce an objective, respond ONLY with the finalized objective text.
         """
     )
     
